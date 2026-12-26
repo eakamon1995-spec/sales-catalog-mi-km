@@ -10,12 +10,16 @@
 <script>
 // ─────────────────────────────────────────────────────────
 // 🚧 ปิดระบบชั่วคราว:  true = ปิด  |  false = เปิดใช้งานตามปกติ
-// ระหว่างปิด Master Admin เข้าได้โดยกดที่ตาแมวในภาพ หรือเติม ?admin=1 ท้ายลิงก์เว็บ
+// ระหว่างปิด Master Admin เข้าได้โดยกดที่ตาแมวในภาพเท่านั้น
 // ─────────────────────────────────────────────────────────
 var MAINTENANCE_MODE = true;
 
 (function(){
-  if(!MAINTENANCE_MODE || /[?&]admin=1(&|$)/.test(location.search)) return;
+  if(!MAINTENANCE_MODE) return;
+  // ผ่านได้ 2 กรณี: เพิ่งกดตาแมว (ใช้ได้ครั้งเดียว) หรือ Master ที่ล็อกอินอยู่แล้วรีเฟรชหน้า
+  var viaEye = sessionStorage.getItem('maint_eye')==='1';
+  sessionStorage.removeItem('maint_eye');
+  if(viaEye || sessionStorage.getItem('auth_role')==='master') return;
   window.stop(); // หยุดโหลดส่วนที่เหลือของระบบทั้งหมด
   document.documentElement.innerHTML =
     '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
@@ -34,7 +38,10 @@ var MAINTENANCE_MODE = true;
     '<div class="pic"><img src="assets/maintenance.webp" alt="เว็บไซต์ปิดให้บริการชั่วคราว ขออภัยในความไม่สะดวก กำลังปรับปรุงระบบ กรุณากลับมาอีกครั้งในภายหลัง">'+
     '<button id="eye" type="button" tabindex="-1" aria-hidden="true"></button></div>'+
     '<div class="txt"><h1>เว็บไซต์ปิดให้บริการชั่วคราว</h1><p>ขออภัยในความไม่สะดวก กำลังปรับปรุงระบบ<br>กรุณากลับมาอีกครั้งในภายหลัง</p></div></body>';
-  document.getElementById('eye').onclick = function(){ location.search='?admin=1'; };
+  document.getElementById('eye').onclick = function(){
+    sessionStorage.setItem('maint_eye','1');
+    location.replace(location.pathname);
+  };
 })();
 
 // ระหว่างปิดระบบ อนุญาตเฉพาะ role master
