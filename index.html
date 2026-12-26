@@ -7,6 +7,34 @@
   <meta name="build-date" content="2026-03-16">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VR TOYS — Sales Catalog</title>
+<script>
+// ─────────────────────────────────────────────────────────
+// 🚧 ปิดระบบชั่วคราว:  true = ปิด  |  false = เปิดใช้งานตามปกติ
+// ระหว่างปิด Master Admin เข้าได้โดยเติม ?admin=1 ท้ายลิงก์เว็บ
+// ─────────────────────────────────────────────────────────
+var MAINTENANCE_MODE = true;
+
+(function(){
+  if(!MAINTENANCE_MODE || /[?&]admin=1(&|$)/.test(location.search)) return;
+  window.stop(); // หยุดโหลดส่วนที่เหลือของระบบทั้งหมด
+  document.documentElement.innerHTML =
+    '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<title>ปิดให้บริการชั่วคราว — VR TOYS</title><style>'+
+    'html,body{margin:0;height:100%;background:#0a1030}'+
+    'body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;color:#fff;text-align:center;font-family:Sarabun,"Leelawadee UI",Thonburi,"Noto Sans Thai",sans-serif}'+
+    '.bg{position:fixed;inset:-40px;background:url(assets/maintenance.webp) center/cover;filter:blur(24px) brightness(.55)}'+
+    'img{position:relative;display:block;max-width:100%;max-height:100vh}'+
+    '.txt{display:none;position:relative;padding:24px 20px}'+
+    'h1{margin:0 0 10px;font-size:1.5rem;line-height:1.4}p{margin:0;font-size:1.05rem;line-height:1.7}'+
+    '@media(max-width:700px) and (orientation:portrait){.txt{display:block}}'+
+    '</style></head><body><div class="bg"></div>'+
+    '<img src="assets/maintenance.webp" alt="เว็บไซต์ปิดให้บริการชั่วคราว ขออภัยในความไม่สะดวก กำลังปรับปรุงระบบ กรุณากลับมาอีกครั้งในภายหลัง">'+
+    '<div class="txt"><h1>เว็บไซต์ปิดให้บริการชั่วคราว</h1><p>ขออภัยในความไม่สะดวก กำลังปรับปรุงระบบ<br>กรุณากลับมาอีกครั้งในภายหลัง</p></div></body>';
+})();
+
+// ระหว่างปิดระบบ อนุญาตเฉพาะ role master
+function maintenanceBlocks(role){ return MAINTENANCE_MODE && role!=='master'; }
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;700&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -3155,6 +3183,11 @@ function _doLogin(username, password, locationInfo){
   apiCall("login",{username:username,password:password,locationInfo:JSON.stringify(locationInfo||{})}).then(function(res){
       btn.disabled=false; btn.textContent="เข้าสู่ระบบ";
       if(!res.ok){errEl.textContent=res.error||"เกิดข้อผิดพลาด";return;}
+      if(maintenanceBlocks(res.role)){
+        apiCall("logout",{token:res.token}).catch(function(){});
+        errEl.textContent="🚧 ระบบปิดให้บริการชั่วคราว กรุณากลับมาอีกครั้งในภายหลัง";
+        return;
+      }
       _saveAuth(res.token,res.role,res.displayName,res.username);
       document.getElementById("loginScreen").classList.remove("show");
       document.getElementById("inPass").value="";
@@ -3170,7 +3203,7 @@ function _doLogin(username, password, locationInfo){
 function verifyAndShow(){
   _warmGAS();
   apiCall("verify",{token:authToken}).then(function(res){
-      if(res.ok){
+      if(res.ok && !maintenanceBlocks(res.role)){
         _saveAuth(authToken,res.role,res.displayName,res.username);
         showApp();
       } else { clearAuth(); showLogin(); }
